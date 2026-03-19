@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header mb-4">
+    <div class="header-left">
+        <h1><i class="fa-solid fa-chart-line text-blue me-2"></i>{{ section_title }}</h1>
+        <p class="text-muted">Comprehensive system-wide analytics and performance metrics.</p>
+    </div>
+    <div class="header-actions">
+        <button class="btn-refresh" onclick="location.reload();">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Refresh Analytics</span>
+        </button>
+    </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="reports-grid">
+    <!-- 1. Patient Demographics -->
+    <div class="report-card glass-panel">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-users me-2"></i>Patient Demographics</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="genderChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 2. Appointment Status -->
+    <div class="report-card glass-panel">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-calendar-check me-2"></i>Appointment Status</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="appStatusChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 3. Billing Revenue -->
+    <div class="report-card glass-panel">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-file-invoice-dollar me-2"></i>Revenue by Status</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="billStatusChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 4. Ward Occupancy -->
+    <div class="report-card glass-panel">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-bed me-2"></i>Ward Occupancy</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="wardStatusChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 5. Pharmacy Usage -->
+    <div class="report-card glass-panel">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-pills me-2"></i>Pharmacy Usage (Top Items)</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="pharmacyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 6. Laboratory Status -->
+    <div class="report-card glass-panel">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-flask-vial me-2"></i>Laboratory Status</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="labStatusChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<style>
+    .reports-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.5rem;
+        margin-top: 1rem;
+    }
+
+    .report-card {
+        padding: 1.5rem;
+        border-radius: 1rem;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.2s ease;
+    }
+
+    .report-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .btn-refresh {
+        background: linear-gradient(135deg, #4f46e5, #3b82f6);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 50px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-refresh:hover {
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        filter: brightness(1.1);
+    }
+
+    .btn-refresh:active {
+        transform: translateY(0) scale(0.98);
+    }
+
+    .btn-refresh i {
+        font-size: 1rem;
+        transition: transform 0.6s ease;
+    }
+
+    .btn-refresh:hover i {
+        transform: rotate(180deg);
+    }
+
+    .card-header {
+        margin-bottom: 1.5rem;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        color: var(--text-dark);
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 250px;
+        width: 100%;
+    }
+
+    @media (max-width: 768px) {
+        .reports-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof Chart === 'undefined') return;
+
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        boxWidth: 12,
+                        padding: 15,
+                        font: { size: 11 }
+                    }
+                }
+            }
+        };
+
+        // 1. Demographics
+        new Chart(document.getElementById('genderChart'), {
+            type: 'pie',
+            data: {
+                labels: {{ chart_data['demographics']['labels'] | tojson | safe }},
+                datasets: [{
+                    data: {{ chart_data['demographics']['values'] | tojson | safe }},
+                    backgroundColor: ['#4299e1', '#f687b3', '#ed8936']
+                }]
+            },
+            options: commonOptions
+        });
+
+        // 2. Appointment Status
+        new Chart(document.getElementById('appStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: {{ chart_data['appointments']['labels'] | tojson | safe }},
+                datasets: [{
+                    data: {{ chart_data['appointments']['values'] | tojson | safe }},
+                    backgroundColor: ['#48bb78', '#f6e05e', '#ed8936', '#f56565']
+                }]
+            },
+            options: commonOptions
+        });
+
+        // 3. Billing Status
+        new Chart(document.getElementById('billStatusChart'), {
+            type: 'bar',
+            data: {
+                labels: {{ chart_data['billing']['labels'] | tojson | safe }},
+                datasets: [{
+                    label: 'Revenue (₹)',
+                    data: {{ chart_data['billing']['values'] | tojson | safe }},
+                    backgroundColor: '#48bb78'
+                }]
+            },
+            options: {
+                ...commonOptions,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        // 4. Ward Status
+        new Chart(document.getElementById('wardStatusChart'), {
+            type: 'pie',
+            data: {
+                labels: {{ chart_data['ward']['labels'] | tojson | safe }},
+                datasets: [{
+                    data: {{ chart_data['ward']['values'] | tojson | safe }},
+                    backgroundColor: ['#805ad5', '#4fd1c5']
+                }]
+            },
+            options: commonOptions
+        });
+
+        // 5. Pharmacy Usage
+        new Chart(document.getElementById('pharmacyChart'), {
+            type: 'bar',
+            data: {
+                labels: {{ chart_data['pharmacy']['labels'] | tojson | safe }},
+                datasets: [{
+                    label: 'Quantity Used',
+                    data: {{ chart_data['pharmacy']['values'] | tojson | safe }},
+                    backgroundColor: '#ed8936'
+                }]
+            },
+            options: {
+                ...commonOptions,
+                indexAxis: 'y',
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+
+        // 6. Laboratory Status
+        new Chart(document.getElementById('labStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: {{ chart_data['laboratory']['labels'] | tojson | safe }},
+                datasets: [{
+                    data: {{ chart_data['laboratory']['values'] | tojson | safe }},
+                    backgroundColor: ['#48bb78', '#f6e05e', '#a0aec0']
+                }]
+            },
+            options: commonOptions
+        });
+    });
+</script>
+{% endblock %}

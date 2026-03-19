@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header">
+    <h1>{{ section_title }}</h1>
+    <p>Manage and view details for {{ section_title.lower() }}.</p>
+</div>
+
+<div class="content-panel glass-panel section-placeholder">
+    <div class="placeholder-content">
+        <i class="fa-solid fa-screwdriver-wrench fa-3x mb-3 text-muted"></i>
+        <h2>{{ section_title }} Module</h2>
+        <p>This module is currently under development or awaiting API integration.</p>
+        <button class="btn-primary mt-3" onclick="location.reload();">Refresh Module</button>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Edit Appointment</h1>
+        <p>Update scheduled visit details.</p>
+    </div>
+    <a href="{{ url_for('appointment_section') }}" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Return</a>
+</div>
+
+<div class="content-panel glass-panel" style="max-width: 800px; margin: 0 auto;">
+    <form action="{{ url_for('edit_appointment', id=appointment.id) }}" method="POST">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Patient</label>
+                <select name="patient_id" required class="form-select">
+                    {% for patient in patients %}
+                        <option value="{{ patient.id }}" {% if appointment.patient_id == patient.id %}selected{% endif %}>{{ patient.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Doctor</label>
+                <select name="doctor_id" required class="form-select">
+                    {% for doctor in doctors %}
+                        <option value="{{ doctor.id }}" {% if appointment.doctor_id == doctor.id %}selected{% endif %}>Dr. {{ doctor.name }} - {{ doctor.specialization }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Date & Time</label>
+                <!-- Pre-populating datetime-local requires a specific formatting (YYYY-MM-DDTHH:MM) -->
+                <input type="datetime-local" name="appointment_date" required style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;" value="{{ appointment.appointment_date.strftime('%Y-%m-%dT%H:%M') }}">
+            </div>
+            <div class="form-group">
+                <label>Status</label>
+                <select name="status" required class="form-select">
+                    <option value="Scheduled" {% if appointment.status == 'Scheduled' %}selected{% endif %}>Scheduled</option>
+                    <option value="Completed" {% if appointment.status == 'Completed' %}selected{% endif %}>Completed</option>
+                    <option value="Cancelled" {% if appointment.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Reason / Notes</label>
+                <textarea name="notes" rows="2">{{ appointment.notes or '' }}</textarea>
+            </div>
+        </div>
+        <div class="form-actions mt-4">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Save Changes</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

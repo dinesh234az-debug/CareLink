@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Edit Staff Info</h1>
+        <p>Update existing records for: {{ staff.name }}</p>
+    </div>
+    <a href="{{ url_for('staff_section') }}" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Return</a>
+</div>
+
+<div class="content-panel glass-panel" style="max-width: 800px; margin: 0 auto;">
+    <form action="{{ url_for('edit_staff', id=staff.id) }}" method="POST">
+        <div class="form-grid">
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Name</label>
+                <input type="text" name="name" required value="{{ staff.name or staff_member.name }}">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Email</label>
+                <input type="email" name="email" value="{{ staff.email or '' }}" placeholder="e.g. kiran@carelink.in">
+            </div>
+            <div class="form-group">
+                <label>Role</label>
+                <select name="role" id="role-select" required class="form-select">
+                    <option value="Nurse" {% if staff.role == 'Nurse' %}selected{% endif %}>Nurse</option>
+                    <option value="Receptionist" {% if staff.role == 'Receptionist' %}selected{% endif %}>Receptionist</option>
+                    <option value="Pharmacist" {% if staff.role == 'Pharmacist' %}selected{% endif %}>Pharmacist</option>
+                </select>
+            </div>
+            <div class="form-group" id="ward-group" style="display: none;">
+                <label>Ward/Department</label>
+                <select name="ward" class="form-select">
+                    <option value="">Select Ward</option>
+                    <option value="General" {% if staff.ward == 'General' %}selected{% endif %}>General</option>
+                    <option value="ICU" {% if staff.ward == 'ICU' %}selected{% endif %}>ICU</option>
+                    <option value="Maternity" {% if staff.ward == 'Maternity' %}selected{% endif %}>Maternity</option>
+                    <option value="Emergency" {% if staff.ward == 'Emergency' %}selected{% endif %}>Emergency</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Contact Number</label>
+                <input type="tel" name="contact_number" required value="{{ staff.contact_number }}">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Assigned Shift</label>
+                <select name="shift" required class="form-select">
+                    <option value="Morning (06:00 - 14:00)" {% if staff.shift == 'Morning (06:00 - 14:00)' %}selected{% endif %}>Morning (06:00 - 14:00)</option>
+                    <option value="Evening (14:00 - 22:00)" {% if staff.shift == 'Evening (14:00 - 22:00)' %}selected{% endif %}>Evening (14:00 - 22:00)</option>
+                    <option value="Night (22:00 - 06:00)" {% if staff.shift == 'Night (22:00 - 06:00)' %}selected{% endif %}>Night (22:00 - 06:00)</option>
+                    <option value="Flexible" {% if staff.shift == 'Flexible' %}selected{% endif %}>Flexible / On-call</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-actions mt-4">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Save Changes</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const roleSelect = document.getElementById('role-select');
+        const wardGroup = document.getElementById('ward-group');
+        
+        function toggleWard() {
+            if (roleSelect.value === 'Nurse') {
+                wardGroup.style.display = 'block';
+            } else {
+                wardGroup.style.display = 'none';
+            }
+        }
+        
+        if (roleSelect && wardGroup) {
+            roleSelect.addEventListener('change', toggleWard);
+            toggleWard(); // Initialize
+        }
+    });
+</script>
+{% endblock %}

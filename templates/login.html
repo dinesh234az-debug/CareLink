@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block login_content %}
+<div class="login-wrapper">
+    <div class="login-card glass-panel">
+        <div class="logo-area">
+            <div class="logo-circle">
+                <img src="{{ url_for('static', filename='img/logo.png') }}" alt="CareLink Logo" class="app-logo-large">
+            </div>
+            <h1>CareLink</h1>
+            <p data-i18n="secure_login">Secure Portal Login</p>
+        </div>
+        
+        <div class="flash-messages">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <form method="POST" action="{{ url_for('login') }}" class="login-form" id="loginForm">
+            <div class="form-group">
+                <label for="email" data-i18n="email"><i class="fa-solid fa-envelope"></i> Email Address</label>
+                <input type="email" id="email" name="email" required data-i18n="email_placeholder" placeholder="Enter your email address">
+            </div>
+            <div class="form-group">
+                <label for="password" data-i18n="password"><i class="fa-solid fa-lock"></i> Password</label>
+                <div class="password-input-wrapper">
+                    <input type="password" id="password" name="password" required data-i18n="password_placeholder" placeholder="Enter your password">
+                    <i class="fa-solid fa-eye password-toggle" id="passwordToggle"></i>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary glow-effect" id="submitBtn">
+                <div class="spinner"></div>
+                <span data-i18n="sign_in">Sign in</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const passwordInput = document.getElementById('password');
+        const passwordToggle = document.getElementById('passwordToggle');
+        const loginForm = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Password Visibility Toggle
+        if (passwordToggle && passwordInput) {
+            passwordToggle.addEventListener('click', function() {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                
+                // Toggle eye icon
+                this.classList.toggle('fa-eye');
+                this.classList.toggle('fa-eye-slash');
+                
+                // Add a subtle click animation
+                this.style.transform = 'translateY(-50%) scale(0.9)';
+                setTimeout(() => {
+                    this.style.transform = 'translateY(-50%) scale(1)';
+                }, 100);
+            });
+        }
+
+        // Form Submission Loading State
+        if (loginForm && submitBtn) {
+            loginForm.addEventListener('submit', function() {
+                submitBtn.classList.add('loading');
+                submitBtn.disabled = true;
+            });
+        }
+
+        // Add focus effect class to form groups
+        const inputs = document.querySelectorAll('.form-group input');
+        inputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                input.parentElement.classList.add('focused');
+            });
+            input.addEventListener('blur', () => {
+                input.parentElement.classList.remove('focused');
+            });
+        });
+    });
+</script>
+{% endblock %}

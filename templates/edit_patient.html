@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Edit Patient Info</h1>
+        <p>Update existing records for: {{ patient.name }}</p>
+    </div>
+    <a href="{{ url_for('patient_section') }}" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Return</a>
+</div>
+
+<div class="content-panel glass-panel" style="max-width: 800px; margin: 0 auto;">
+    <form action="{{ url_for('edit_patient', id=patient.id) }}" method="POST">
+        <div class="form-grid">
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Name</label>
+                <input type="text" name="name" required value="{{ patient.name }}">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Login Email (Associated User)</label>
+                <input type="email" value="{{ patient.email or 'N/A' }}" disabled class="form-control" style="background: rgba(255,255,255,0.3); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 6px; width: 100%;">
+                <small class="text-muted">Login email is managed by administrators and is linked to the user account.</small>
+            </div>
+            <div class="form-group">
+                <label>Age</label>
+                <input type="number" name="age" required min="0" max="150" value="{{ patient.age }}">
+            </div>
+            <div class="form-group">
+                <label>Gender</label>
+                <select name="gender" required class="form-select">
+                    <option value="Male" {% if patient.gender == 'Male' %}selected{% endif %}>Male</option>
+                    <option value="Female" {% if patient.gender == 'Female' %}selected{% endif %}>Female</option>
+                    <option value="Other" {% if patient.gender == 'Other' %}selected{% endif %}>Other</option>
+                </select>
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Contact Number</label>
+                <input type="tel" name="contact_number" required value="{{ patient.contact_number }}">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Address</label>
+                <textarea name="address" rows="2">{{ patient.address or '' }}</textarea>
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Disease</label>
+                <textarea name="medical_history" rows="3">{{ patient.medical_history or '' }}</textarea>
+            </div>
+        </div>
+        <div class="form-actions mt-4">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Save Changes</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

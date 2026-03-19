@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Edit Admission Record</h1>
+        <p>Update patient ward assignment details.</p>
+    </div>
+    <a href="{{ url_for('ward') }}" class="btn btn-outline"><i class="fa-solid fa-arrow-left"></i> Return</a>
+</div>
+
+<div class="content-panel glass-panel" style="max-width: 800px; margin: 0 auto;">
+    <form action="{{ url_for('edit_ward', id=admission.id) }}" method="POST">
+        <div class="form-grid">
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Patient</label>
+                <select name="patient_id" required class="form-select">
+                    {% for patient in patients %}
+                        <option value="{{ patient.id }}" {% if admission.patient_id == patient.id %}selected{% endif %}>{{ patient.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Bed Number</label>
+                <input type="text" name="bed_number" required value="{{ admission.bed_number }}">
+            </div>
+            <div class="form-group">
+                <label>Admission Status</label>
+                <select name="status" required class="form-select">
+                    <option value="Admitted" {% if admission.status == 'Admitted' %}selected{% endif %}>Admitted / Active</option>
+                    <option value="Discharged" {% if admission.status == 'Discharged' %}selected{% endif %}>Discharged</option>
+                </select>
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Nursing Notes</label>
+                <textarea name="nursing_notes" class="form-control" rows="3">{{ admission.nursing_notes or '' }}</textarea>
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Treatment Plan</label>
+                <textarea name="treatment_plan" class="form-control" rows="3">{{ admission.treatment_plan or '' }}</textarea>
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Discharge Date (If applicable)</label>
+                <input type="date" name="discharge_date" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;" value="{{ admission.discharge_date.strftime('%Y-%m-%d') if admission.discharge_date else '' }}">
+            </div>
+        </div>
+        <div class="form-actions mt-4">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Save Ward Changes</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

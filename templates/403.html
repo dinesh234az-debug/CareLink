@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="error-wrapper error-403 glass-panel">
+    <i class="fa-solid fa-lock fa-4x text-danger mb-3"></i>
+    <h1>Access Denied</h1>
+    <p>You do not have permission to view this section. If you believe this is an error, contact the system administrator.</p>
+    <a href="{{ url_for('dashboard') }}" class="btn-primary mt-3"><i class="fa-solid fa-arrow-left"></i> Return to Dashboard</a>
+</div>
+{% endblock %}

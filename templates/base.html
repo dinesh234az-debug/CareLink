@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareLink - {{ section_title | default('Dashboard') }}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}?v=3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=6">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CareLink">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="{{ url_for('static', filename='js/translations.js') }}"></script>
+    
+    <!-- Global Settings Loader -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('carelink-theme') || 'auto';
+            const savedContrast = localStorage.getItem('carelink-contrast') || 'normal';
+            const savedTextSize = localStorage.getItem('carelink-text-size') || '16';
+            const savedLang = localStorage.getItem('carelink-language') || 'en';
+            
+            const applyTheme = (theme) => {
+                if (theme === 'auto') {
+                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+                } else {
+                    document.documentElement.setAttribute('data-theme', theme);
+                }
+            };
+
+            applyTheme(savedTheme);
+            document.documentElement.setAttribute('data-contrast', savedContrast);
+            document.documentElement.style.setProperty('--base-font-size', savedTextSize + 'px');
+            
+            // Apply language on load
+            document.addEventListener('DOMContentLoaded', () => {
+                if (window.translateUI) {
+                    window.translateUI(savedLang);
+                }
+            });
+
+            // Listen for system theme changes if set to auto
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+                if (localStorage.getItem('carelink-theme') === 'auto' || !localStorage.getItem('carelink-theme')) {
+                    document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+                }
+            });
+        })();
+    </script>
+    <style>
+        /* RTL Layout Support */
+        [dir="rtl"] .sidebar {
+            border-right: none;
+            border-left: 1px solid var(--border-color);
+            left: auto;
+            right: 0;
+        }
+        [dir="rtl"] .main-content {
+            margin-left: 0;
+            margin-right: 80px;
+        }
+        [dir="rtl"] .sidebar.sidebar-expanded + .main-content {
+            margin-right: 260px;
+        }
+        [dir="rtl"] .nav-links a i {
+            margin-right: 0;
+            margin-left: 12px;
+        }
+        [dir="rtl"] .user-avatar {
+            margin-left: 0;
+            margin-right: 15px;
+        }
+        [dir="rtl"] .stat-icon {
+            margin-right: 0;
+            margin-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-heart-pulse logo-icon"></i>
+                <h2>CareLink</h2>
+            </div>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}" data-title="Dashboard" data-i18n-title="dashboard"><i class="fa-solid fa-gauge"></i> <span data-i18n="dashboard">Dashboard</span></a></li>
+                
+                {% if current_user.has_role('administrator', 'doctor', 'nurse', 'receptionist') %}
+                <li><a href="{{ url_for('patient_section') }}" class="{% if request.endpoint == 'patient_section' %}active{% endif %}" data-title="Patient Section" data-i18n-title="patient_section"><i class="fa-solid fa-bed-pulse"></i> <span data-i18n="patient_section">Patient Section</span></a></li>
+                {% endif %}
+                
+                {% if current_user.has_role('administrator', 'doctor', 'receptionist') %}
+                <li><a href="{{ url_for('doctor_section') }}" class="{% if request.endpoint == 'doctor_section' %}active{% endif %}" data-title="Doctor Section" data-i18n-title="doctor_section"><i class="fa-solid fa-user-doctor"></i> <span data-i18n="doctor_section">Doctor Section</span></a></li>
+                {% endif %}
+
+                {% if current_user.has_role('administrator') %}
+                <li><a href="{{ url_for('staff_section') }}" class="{% if request.endpoint == 'staff_section' %}active{% endif %}" data-title="Staff Section" data-i18n-title="staff_section"><i class="fa-solid fa-users"></i> <span data-i18n="staff_section">Staff Section</span></a></li>
+                {% endif %}
+
+                {% if current_user.has_role('administrator', 'doctor', 'receptionist', 'patient') %}
+                <li><a href="{{ url_for('appointment_section') }}" class="{% if request.endpoint == 'appointment_section' %}active{% endif %}" data-title="Appointments" data-i18n-title="appointments"><i class="fa-solid fa-calendar-check"></i> <span data-i18n="appointments">Appointments</span></a></li>
+                {% endif %}
+
+                {% if current_user.has_role('administrator', 'receptionist', 'pharmacist') %}
+                <li><a href="{{ url_for('billing_section') }}" class="{% if request.endpoint == 'billing_section' %}active{% endif %}" data-title="Billing" data-i18n-title="billing"><i class="fa-solid fa-indian-rupee-sign"></i> <span data-i18n="billing">Billing</span></a></li>
+                {% endif %}
+
+                {% if current_user.has_role('administrator', 'doctor', 'nurse') %}
+                <li><a href="{{ url_for('laboratory') }}" class="{% if request.endpoint == 'laboratory' %}active{% endif %}" data-title="Laboratory" data-i18n-title="pending_labs"><i class="fa-solid fa-flask-vial"></i> <span data-i18n="pending_labs">Laboratory</span></a></li>
+                <li><a href="{{ url_for('ward') }}" class="{% if request.endpoint == 'ward' %}active{% endif %}" data-title="Ward" data-i18n-title="ipd"><i class="fa-solid fa-hospital"></i> <span data-i18n="ipd">Ward</span></a></li>
+                <li><a href="{{ url_for('pharmacy') }}" class="{% if request.endpoint == 'pharmacy' %}active{% endif %}" data-title="Pharmacy" data-i18n-title="pharmacy"><i class="fa-solid fa-pills"></i> <span data-i18n="pharmacy">Pharmacy</span></a></li>
+                {% endif %}
+
+                {% if current_user.has_role('administrator', 'nurse', 'receptionist', 'pharmacist', 'doctor') %}
+                <li><a href="{{ url_for('shifts') }}" class="{% if request.endpoint == 'shifts' %}active{% endif %}" data-title="Shifts" data-i18n-title="shift_marketplace"><i class="fa-solid fa-repeat"></i> <span data-i18n="shift_marketplace">Shift Marketplace</span></a></li>
+                {% endif %}
+
+                {% if current_user.has_role('administrator', 'doctor', 'nurse', 'receptionist') %}
+                <li><a href="{{ url_for('ehr_index') }}" class="{% if request.endpoint == 'ehr_index' or request.endpoint == 'ehr_detail' %}active{% endif %}" data-title="EHR Records" data-i18n-title="ehr_records"><i class="fa-solid fa-file-medical"></i> <span data-i18n="ehr_records">EHR Records</span></a></li>
+                {% elif current_user.role == 'patient' and current_user.patient_profile %}
+                <li><a href="{{ url_for('ehr_detail', patient_id=current_user.patient_profile.id) }}" class="{% if request.endpoint == 'ehr_detail' %}active{% endif %}" data-title="My EHR" data-i18n-title="my_ehr"><i class="fa-solid fa-clipboard-user"></i> <span data-i18n="my_ehr">My EHR</span></a></li>
+                <li><a href="{{ url_for('settings') }}" class="{% if request.endpoint == 'settings' %}active{% endif %}" data-title="Settings" data-i18n-title="settings"><i class="fa-solid fa-gear"></i> <span data-i18n="settings">Settings</span></a></li>
+                {% endif %}
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Notification Bar -->
+            <header class="top-bar">
+                <div class="notifications">
+                    <button id="sidebarToggle" class="btn-toggle-sidebar"><i class="fa-solid fa-bars"></i></button>
+                    <span class="notification-text">CareLink Workspace</span>
+                </div>
+                <div class="user-info">
+                    <div class="notification-container">
+                        <i class="fa-solid fa-bell notification-bell" id="notificationBellBtn" style="cursor: pointer;" title="Notifications"></i>
+                        {% if global_notifications %}
+                        <span class="notification-badge" id="notifBadge">{{ global_notifications|length }}</span>
+                        {% endif %}
+                        
+                        <div class="notification-dropdown-menu" id="notificationDropdownMenu">
+                            <div class="dropdown-header">
+                                <span class="username" data-i18n="notifications">Notifications</span>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <div id="notifList">
+                            {% if global_notifications %}
+                                {% for notif in global_notifications %}
+                                <a href="{{ url_for(notif.link) if notif.link else '#' }}" class="dropdown-item">
+                                    <i class="fa-solid fa-circle-info {{ 'text-blue' if notif.type == 'info' else 'text-purple' }}"></i>
+                                    <div>
+                                        <p style="margin: 0; color: var(--text-color); font-weight: 500;">{{ notif.title }}</p>
+                                        <small class="text-muted" style="font-size: 0.75rem;">{{ notif.message }} - {{ notif.created_at | fdate('%H:%M') }}</small>
+                                    </div>
+                                </a>
+                                {% endfor %}
+                            {% else %}
+                                <div class="dropdown-item justify-content-center">
+                                    <p class="text-muted" style="margin: 0; padding: 10px 0;" data-i18n="no_new_notifications">No new notifications</p>
+                                </div>
+                            {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <script>
+                        document.getElementById('notificationBellBtn').addEventListener('click', function() {
+                            const badge = document.getElementById('notifBadge');
+                            if (badge) {
+                                badge.style.display = 'none';
+                                // Mark as read in backend
+                                fetch('/notifications/mark-read', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    }
+                                }).then(response => {
+                                    if (!response.ok) console.error('Failed to mark notifications as read');
+                                });
+                            }
+                        });
+                    </script>
+                    
+                    <div class="user-dropdown-container">
+                        <div class="user-avatar" id="userAvatarBtn">
+                            {{ current_user.email[0] | upper }}
+                        </div>
+                        <div class="user-dropdown-menu" id="userDropdownMenu">
+                            <div class="dropdown-header">
+                                <span class="username">{{ current_user.email }}</span>
+                                <span class="user-role role-{{ current_user.role | capitalize }}">{{ current_user.role | capitalize }}</span>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" class="dropdown-item" data-i18n="my_profile"><i class="fa-solid fa-user"></i> My Profile</a>
+                            <a href="{{ url_for('settings') }}" class="dropdown-item" data-i18n="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('logout') }}" class="dropdown-item text-danger" data-i18n="logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Flash Messages -->
+            <div class="flash-messages">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <div class="content-wrapper">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    {% else %}
+        {% block login_content %}{% endblock %}
+    {% endif %}
+
+    <!-- Mobile Sidebar & Dropdown Scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Sidebar Toggle
+            const toggleBtn = document.getElementById('sidebarToggle');
+            const sidebar = document.querySelector('.sidebar');
+            
+            if (toggleBtn && sidebar) {
+                toggleBtn.addEventListener('click', function() {
+                    if (window.innerWidth <= 900) {
+                        sidebar.classList.toggle('sidebar-expanded');
+                    } else {
+                        sidebar.classList.toggle('sidebar-expanded');
+                    }
+                });
+            }
+
+            // User Dropdown Toggle
+            const avatarBtn = document.getElementById('userAvatarBtn');
+            const dropdownMenu = document.getElementById('userDropdownMenu');
+
+            // Notification Dropdown Toggle
+            const notifBtn = document.getElementById('notificationBellBtn');
+            const notifMenu = document.getElementById('notificationDropdownMenu');
+
+            if (notifBtn && notifMenu) {
+                notifBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    notifMenu.classList.toggle('show');
+                    // Close user menu if open
+                    if (dropdownMenu && dropdownMenu.classList.contains('show')) {
+                        dropdownMenu.classList.remove('show');
+                    }
+                });
+            }
+
+            // Notification Sidebar Toggle
+            const viewAllBtn = document.getElementById('viewAllNotificationsBtn');
+            const notifSidebar = document.getElementById('notificationSidebar');
+            const closeNotifSidebarBtn = document.getElementById('closeNotifSidebarBtn');
+            const notifOverlay = document.getElementById('notificationOverlay');
+
+            if (viewAllBtn && notifSidebar) {
+                viewAllBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (notifMenu) notifMenu.classList.remove('show');
+                    notifSidebar.classList.add('open');
+                    if(notifOverlay) notifOverlay.classList.add('show');
+                });
+            }
+
+            function closeNotificationSidebar() {
+                if(notifSidebar) notifSidebar.classList.remove('open');
+                if(notifOverlay) notifOverlay.classList.remove('show');
+            }
+
+            if (closeNotifSidebarBtn) closeNotifSidebarBtn.addEventListener('click', closeNotificationSidebar);
+            if (notifOverlay) notifOverlay.addEventListener('click', closeNotificationSidebar);
+
+            if (avatarBtn && dropdownMenu) {
+                avatarBtn.addEventListener('click', function(e) {
+                    e.stopPropagation(); // Prevent immediate closing
+                    dropdownMenu.classList.toggle('show');
+                    // Close notif menu if open
+                    if (notifMenu && notifMenu.classList.contains('show')) {
+                        notifMenu.classList.remove('show');
+                    }
+                });
+            }
+
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', function(e) {
+                if (avatarBtn && dropdownMenu && !avatarBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
+                    dropdownMenu.classList.remove('show');
+                }
+                if (notifBtn && notifMenu && !notifBtn.contains(e.target) && !notifMenu.contains(e.target)) {
+                    notifMenu.classList.remove('show');
+                }
+            });
+
+            // Auto-dismiss Flash Messages
+            const flashMessages = document.querySelectorAll('.alert');
+            flashMessages.forEach(function(msg) {
+                setTimeout(function() {
+                    msg.classList.add('alert-fade-out');
+                    setTimeout(function() {
+                        msg.remove();
+                    }, 500); // Wait for transition to finish before removing
+                }, 2000); // 2 seconds display time
+            });
+        });
+    </script>
+
+    <!-- Notification Overlay and Sidebar -->
+    <div class="notification-overlay" id="notificationOverlay"></div>
+    <div class="notification-sidebar" id="notificationSidebar">
+        <div class="notif-sidebar-header">
+            <h3 data-i18n="notifications">Notifications</h3>
+            <button id="closeNotifSidebarBtn" class="close-btn" data-i18n-title="close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="notif-sidebar-content">
+            {% if global_notifications %}
+                {% for notif in global_notifications %}
+                <a href="{{ url_for(notif.link) if notif.link else '#' }}" class="notif-card {% if not notif.is_read %}unread{% endif %}" style="text-decoration: none; color: inherit;">
+                    <i class="fa-solid fa-circle-info {{ 'text-blue' if notif.type == 'info' else 'text-purple' }} notif-icon"></i>
+                    <div class="notif-details">
+                        <h4>{{ notif.title }}</h4>
+                        <p>{{ notif.message }}</p>
+                        <small>{{ notif.created_at | fdate('%Y-%m-%d %H:%M') if notif.created_at else 'Just now' }}</small>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <div style="padding: 2rem; text-align: center; color: #888;">
+                    <i class="fa-solid fa-bell-slash fa-3x" style="margin-bottom: 1rem; opacity: 0.5;"></i>
+                    <p data-i18n="no_new_notifications">No notifications at the moment.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {% block scripts %}{% endblock %}
+    <script>
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register("{{ url_for('static', filename='js/service-worker.js') }}")
+                    .then(reg => console.log('Service Worker Registered'))
+                    .catch(err => console.log('Service Worker Failed', err));
+            });
+        }
+    </script>
+</body>
+</html>

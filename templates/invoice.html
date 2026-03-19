@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="invoice-container">
+    <div class="row mb-4 no-print">
+        <div class="col">
+            <a href="{{ url_for('billing_section') }}" class="btn btn-outline">
+                <i class="fa-solid fa-arrow-left"></i> Back to Billing
+            </a>
+        </div>
+        <div class="col text-end">
+            <button onclick="window.print()" class="btn btn-primary">
+                <i class="fa-solid fa-print"></i> Print Invoice
+            </button>
+        </div>
+    </div>
+
+    <div class="invoice-card glass-panel p-5">
+        <div class="invoice-header d-flex justify-content-between align-items-start mb-5 pb-4 border-bottom">
+            <div class="hospital-info">
+                <div class="d-flex align-items-center mb-3">
+                    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="CareLink Logo" style="height: 50px; margin-right: 15px;">
+                    <h1 class="m-0" style="font-weight: 700; color: var(--primary-color);">CareLink</h1>
+                </div>
+                <p class="text-muted m-0">123 Healthcare Blvd, Medical City</p>
+                <p class="text-muted m-0">Contact: +91 98765 43210</p>
+                <p class="text-muted m-0">Email: billing@carelink.in</p>
+            </div>
+            <div class="invoice-meta text-end">
+                <h2 class="text-primary mb-1">INVOICE</h2>
+                <p class="h4 mb-3" style="color: var(--secondary-color);">{{ bill.invoice_no }}</p>
+                <p class="m-0"><strong>Date:</strong> {{ bill.date_issued | fdate('%B %d, %Y') }}</p>
+                <p class="m-0"><strong>Status:</strong> <span class="badge {% if bill.status == 'Paid' %}bg-success{% else %}bg-warning{% endif %}">{{ bill.status }}</span></p>
+            </div>
+        </div>
+
+        <div class="row mb-5">
+            <div class="col-md-6">
+                <h5 class="text-uppercase text-muted mb-3">Bill To:</h5>
+                <h3 class="mb-1">{{ bill.patient.name }}</h3>
+                <p class="m-0">Patient ID: #{{ bill.patient.id }}</p>
+                <p class="m-0">Age/Gender: {{ bill.patient.age }} / {{ bill.patient.gender }}</p>
+                <p class="m-0">Contact: {{ bill.patient.contact_number }}</p>
+            </div>
+        </div>
+
+        <div class="table-responsive mb-5">
+            <table class="table invoice-table">
+                <thead>
+                    <tr class="bg-light">
+                        <th class="py-3">Description of Services</th>
+                        <th class="text-end py-3">Amount (₹)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detail in bill.description.split('\n') %}
+                    {% if detail %}
+                    <tr>
+                        <td class="py-3">
+                            {% set parts = detail.split(' - ') %}
+                            <div class="fw-bold">{{ parts[0] }}</div>
+                        </td>
+                        <td class="text-end py-3">
+                            <span class="fw-bold">
+                                {% if '₹' in detail %}
+                                    {{ detail.split('₹')[-1] }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row justify-content-end">
+            <div class="col-md-4">
+                <div class="d-flex justify-content-between py-2 border-top">
+                    <span class="h5 m-0">Subtotal:</span>
+                    <span class="h5 m-0">₹{{ "%.2f"|format(bill.amount) }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2">
+                    <span class="h5 m-0">Tax (0%):</span>
+                    <span class="h5 m-0">₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between py-3 border-top border-bottom bg-light mt-2">
+                    <span class="h4 m-0 fw-bold">Grand Total:</span>
+                    <span class="h4 m-0 fw-bold text-primary">₹{{ "%.2f"|format(bill.amount) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="invoice-footer mt-5 pt-5 text-center text-muted border-top">
+            <p>Thank you for choosing CareLink Healthcare Services.</p>
+            <p class="small">This is a computer-generated invoice and does not require a signature.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .invoice-card {
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        background: white;
+        color: #333;
+    }
+    .invoice-table thead {
+        border-bottom: 2px solid var(--primary-color);
+    }
+    .invoice-table td {
+        border-bottom: 1px solid #f0f0f0;
+    }
+    .badge {
+        padding: 6px 15px;
+        border-radius: 30px;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    .bg-success { background: #d1fae5; color: #065f46; }
+    .bg-warning { background: #fef3c7; color: #92400e; }
+    
+    @media print {
+        .no-print, .sidebar, .top-bar {
+            display: none !important;
+        }
+        .main-content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+        .invoice-card {
+            box-shadow: none !important;
+            border: none !important;
+            padding: 0 !important;
+        }
+        body {
+            background: white !important;
+        }
+        .app-layout {
+            display: block !important;
+        }
+    }
+</style>
+{% endblock %}

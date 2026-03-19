@@ -1,0 +1,465 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="innovative-shifts-container">
+    <!-- Header with Stats -->
+    <div class="row mb-5 align-items-center">
+        <div class="col-md-7">
+            <h1 class="display-5 fw-bold mb-2 gradiant-text" data-i18n="shift_marketplace">Shift Marketplace</h1>
+            <p class="lead text-muted" data-i18n="shift_marketplace_desc">Post your shifts for swap or claim available ones.</p>
+        </div>
+        <div class="col-md-5 d-flex justify-content-md-end gap-3 mt-3 mt-md-0">
+            <div class="stat-glass-card">
+                <div class="stat-label">Available</div>
+                <div class="stat-value">{{ available_shifts|length }}</div>
+            </div>
+            <div class="stat-glass-card">
+                <div class="stat-label">Pending</div>
+                <div class="stat-value text-orange">{{ pending_approvals|length }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- My Schedule Section -->
+        <div class="col-xl-4 mb-4">
+            <div class="glass-sidebar-card h-100">
+                <div class="section-header d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="h4 mb-0"><i class="fa-solid fa-calendar-check text-blue me-2"></i> <span data-i18n="my_schedule">My Schedule</span></h2>
+                    <span class="badge rounded-pill bg-blue-subtle text-blue px-3">{{ my_shifts|length }}</span>
+                </div>
+
+                <div class="shift-list-scrollable">
+                    {% for shift in my_shifts %}
+                    <div class="schedule-item-card status-{{ shift.status|lower }}">
+                        <div class="date-box">
+                            <span class="month">{{ shift.shift_date.strftime('%b') }}</span>
+                            <span class="day">{{ shift.shift_date.strftime('%d') }}</span>
+                        </div>
+                        <div class="shift-info">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="tag-{{ shift.shift_type|lower }} mb-0">{{ shift.shift_type }}</span>
+                                {% if shift.is_urgent %}
+                                <span class="badge-urgent pulse-animation">URGENT</span>
+                                {% endif %}
+                            </div>
+                            <div class="status-label">{{ shift.status }}</div>
+                        </div>
+                        <div class="action-zone">
+                            {% if shift.status == 'Assigned' %}
+                            <form action="{{ url_for('post_shift', shift_id=shift.id) }}" method="POST">
+                                <button type="submit" class="mini-btn post-btn" title="Post to Marketplace">
+                                    <i class="fa-solid fa-share-nodes"></i>
+                                </button>
+                            </form>
+                            {% elif shift.status == 'Posted' %}
+                            <form action="{{ url_for('cancel_post', shift_id=shift.id) }}" method="POST">
+                                <button type="submit" class="mini-btn cancel-btn" title="Cancel Post">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="empty-state py-5 text-center">
+                        <div class="empty-icon shadow-sm mb-3">
+                            <i class="fa-solid fa-calendar-xmark fa-2x"></i>
+                        </div>
+                        <p class="text-muted small" data-i18n="no_shifts_assigned">No shifts assigned to you.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Marketplace Cards -->
+        <div class="col-xl-8">
+            <div class="section-header d-flex justify-content-between align-items-center mb-4">
+                <h2 class="h4 mb-0"><i class="fa-solid fa-repeat text-purple me-2"></i> <span data-i18n="marketplace">Marketplace</span></h2>
+                <div class="filter-group d-flex gap-2">
+                    <button class="btn-filter active">All</button>
+                    <button class="btn-filter">Urgent</button>
+                    <button class="btn-filter">Morning</button>
+                </div>
+            </div>
+
+            <div class="marketplace-grid">
+                {% for shift in available_shifts %}
+                <div class="marketplace-card {% if shift.is_urgent %}urgent-border{% endif %}">
+                    {% if shift.is_urgent %}
+                    <div class="urgent-ribbon">URGENT</div>
+                    {% endif %}
+                    
+                    <div class="seller-header">
+                        <div class="seller-avatar">
+                            {{ shift.user.email[0]|upper }}
+                        </div>
+                        <div class="seller-meta">
+                            <div class="seller-name">{{ shift.user.email.split('@')[0] }}</div>
+                            <div class="trust-rating">
+                                <i class="fa-solid fa-star text-gold"></i>
+                                <span>{{ "%.1f"|format(shift.user.reliability_score|default(5.0)) }} Trust Score</span>
+                            </div>
+                        </div>
+                        <div class="role-tag">{{ shift.user.role|capitalize }}</div>
+                    </div>
+
+                    <div class="shift-details-card">
+                        <div class="detail">
+                            <i class="fa-solid fa-calendar"></i>
+                            <span>{{ shift.shift_date.strftime('%A, %b %d') }}</span>
+                        </div>
+                        <div class="detail">
+                            <i class="fa-solid fa-clock"></i>
+                            <span class="tag-{{ shift.shift_type|lower }}">{{ shift.shift_type }}</span>
+                        </div>
+                    </div>
+
+                    <div class="card-footer-actions">
+                        <form action="{{ url_for('claim_shift', shift_id=shift.id) }}" method="POST" class="w-100">
+                            <button type="submit" class="btn btn-primary-gradient w-100 claim-btn">
+                                <i class="fa-solid fa-hand-pointer me-2"></i> <span data-i18n="claim_shift">Claim Shift</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-12">
+                    <div class="glass-empty-card py-5 text-center">
+                        <div class="empty-anim mb-4">
+                            <i class="fa-solid fa-store-slash fa-4x opacity-10"></i>
+                        </div>
+                        <h4 class="text-muted" data-i18n="empty_marketplace">The marketplace is empty.</h4>
+                        <p class="text-muted small">Check back later for new swap opportunities!</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if current_user.role == 'administrator' and pending_approvals %}
+            <!-- Innovative Admin Approvals -->
+            <div class="mt-5">
+                <h3 class="h5 mb-4 text-orange"><i class="fa-solid fa-user-shield me-2"></i> Pending Swap Approvals</h3>
+                <div class="row">
+                    {% for shift in pending_approvals %}
+                    <div class="col-md-6 mb-3">
+                        <div class="approval-strip-card">
+                            <div class="swap-flow">
+                                <div class="user-bubble" title="From: {{ shift.user.email }}">
+                                    {{ shift.user.email[0]|upper }}
+                                </div>
+                                <div class="swap-arrow">
+                                    <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                                </div>
+                                <div class="user-bubble claimant" title="To: {{ shift.claimed_by.email }}">
+                                    {{ shift.claimed_by.email[0]|upper }}
+                                </div>
+                            </div>
+                            <div class="swap-info ml-3">
+                                <div class="date">{{ shift.shift_date.strftime('%b %d') }}</div>
+                                <div class="type text-xs tag-{{ shift.shift_type|lower }}">{{ shift.shift_type }}</div>
+                            </div>
+                            <div class="approval-actions">
+                                <form action="{{ url_for('approve_swap', shift_id=shift.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn-approve" title="Approve"><i class="fa-solid fa-check"></i></button>
+                                </form>
+                                <form action="{{ url_for('reject_swap', shift_id=shift.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn-reject" title="Reject"><i class="fa-solid fa-xmark"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Innovative Styles */
+    :root {
+        --glass-bg: rgba(255, 255, 255, 0.7);
+        --glass-border: rgba(255, 255, 255, 0.4);
+        --purple-grad: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --blue-grad: linear-gradient(135deg, #0984e3 0%, #00cec9 100%);
+        --orange-grad: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .innovative-shifts-container {
+        padding: 20px;
+        background-color: var(--bg-color);
+        min-height: 100vh;
+        transition: all 0.3s ease;
+    }
+
+    .gradiant-text {
+        background: var(--purple-grad);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    /* Glass Cards */
+    .stat-glass-card {
+        background: var(--sidebar-bg);
+        padding: 15px 25px;
+        border-radius: 20px;
+        box-shadow: var(--shadow-sm);
+        text-align: center;
+        min-width: 120px;
+        border: 1px solid var(--border-color);
+        transition: all 0.3s ease;
+    }
+    .stat-label { font-size: 0.7rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.05em; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--text-primary); }
+
+    .glass-sidebar-card {
+        background: var(--sidebar-bg);
+        border-radius: 24px;
+        padding: 25px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-md);
+        transition: all 0.3s ease;
+    }
+
+    /* Schedule Items */
+    .schedule-item-card {
+        display: flex;
+        align-items: center;
+        background: var(--bg-color);
+        border-radius: 16px;
+        padding: 12px;
+        margin-bottom: 15px;
+        border-left: 5px solid var(--border-color);
+        transition: transform 0.2s, background-color 0.3s;
+    }
+    .schedule-item-card:hover { transform: translateX(5px); }
+    .schedule-item-card.status-assigned { border-left-color: #3b82f6; }
+    .schedule-item-card.status-posted { border-left-color: #8b5cf6; background: var(--calm-blue); }
+    
+    .date-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: var(--sidebar-bg);
+        padding: 5px 10px;
+        border-radius: 12px;
+        min-width: 50px;
+        box-shadow: var(--shadow-sm);
+    }
+    .date-box .month { font-size: 0.6rem; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; }
+    .date-box .day { font-size: 1.2rem; font-weight: 800; color: var(--text-primary); }
+
+    .shift-info { flex-grow: 1; padding: 0 15px; }
+
+    /* Marketplace Grid */
+    .marketplace-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .marketplace-card {
+        background: var(--sidebar-bg);
+        border-radius: 24px;
+        padding: 20px;
+        border: 1px solid var(--border-color);
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-sm);
+    }
+    .marketplace-card:hover { 
+        transform: translateY(-8px);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .urgent-border { border: 2px solid #ef4444; }
+    .urgent-ribbon {
+        position: absolute;
+        top: 15px;
+        right: -35px;
+        background: #ef4444;
+        color: white;
+        padding: 5px 40px;
+        transform: rotate(45deg);
+        font-size: 0.6rem;
+        font-weight: 800;
+        z-index: 10;
+    }
+
+    /* Seller Header */
+    .seller-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .seller-avatar {
+        width: 45px;
+        height: 45px;
+        background: var(--purple-grad);
+        color: white;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 1.2rem;
+        margin-right: 12px;
+    }
+    .seller-meta { flex-grow: 1; }
+    .seller-name { font-weight: 700; color: var(--text-primary); font-size: 1rem; }
+    .trust-rating { font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; }
+    .text-gold { color: #f59e0b; }
+    .role-tag { font-size: 0.65rem; background: var(--bg-color); padding: 4px 8px; border-radius: 8px; color: var(--text-secondary); font-weight: 600; }
+
+    /* Detail Card */
+    .shift-details-card {
+        background: var(--bg-color);
+        border-radius: 16px;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+    .shift-details-card .detail {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+    .shift-details-card .detail:last-child { margin-bottom: 0; }
+    .shift-details-card .detail i { color: var(--primary-color); width: 16px; }
+
+    /* Action Buttons */
+    .btn-primary-gradient {
+        background: var(--purple-grad);
+        border: none;
+        color: white;
+        padding: 12px;
+        border-radius: 14px;
+        font-weight: 700;
+        transition: all 0.3s;
+    }
+    .btn-primary-gradient:hover {
+        transform: scale(1.02);
+        box-shadow: 0 10px 15px -3px rgba(139, 92, 246, 0.4);
+    }
+
+    .mini-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+    .post-btn { background: #e0f2fe; color: #0284c7; }
+    .post-btn:hover { background: #0284c7; color: white; }
+    .cancel-btn { background: #fee2e2; color: #ef4444; }
+    .cancel-btn:hover { background: #ef4444; color: white; }
+
+    /* Status Tags */
+    [class^="tag-"] {
+        padding: 2px 8px;
+        border-radius: 8px;
+        font-size: 0.65rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+    .tag-morning { background: #dcfce7; color: #166534; }
+    .tag-evening { background: #fef9c3; color: #854d0e; }
+    .tag-night { background: #e2e8f0; color: #475569; }
+
+    .badge-urgent {
+        background: #fee2e2;
+        color: #ef4444;
+        font-size: 0.6rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 900;
+    }
+
+    /* Approval Strip */
+    .approval-strip-card {
+        background: var(--sidebar-bg);
+        border-radius: 16px;
+        padding: 12px 18px;
+        display: flex;
+        align-items: center;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-sm);
+        transition: all 0.3s ease;
+    }
+    .swap-flow { display: flex; align-items: center; gap: 8px; }
+    .user-bubble {
+        width: 32px;
+        height: 32px;
+        background: var(--bg-color);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.8rem;
+        border: 2px solid var(--sidebar-bg);
+        box-shadow: 0 0 0 2px var(--border-color);
+        color: var(--text-primary);
+    }
+    .user-bubble.claimant { background: var(--calm-blue); box-shadow: 0 0 0 2px var(--primary-color); }
+    .swap-arrow { color: var(--text-secondary); font-size: 0.8rem; }
+    
+    .swap-info { flex-grow: 1; margin: 0 15px; }
+    .swap-info .date { font-weight: 800; color: var(--text-primary); font-size: 0.9rem; }
+
+    .approval-actions { display: flex; gap: 8px; }
+    .btn-approve { background: #22c55e; color: white; border: none; width: 28px; height: 28px; border-radius: 8px; }
+    .btn-reject { background: #ef4444; color: white; border: none; width: 28px; height: 28px; border-radius: 8px; }
+
+    /* Animations */
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+    .pulse-animation {
+        animation: pulse 1.5s infinite;
+    }
+
+    .btn-filter {
+        background: var(--sidebar-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 6px 16px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        transition: all 0.2s;
+    }
+    .btn-filter.active {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+
+    /* Dark Mode specific tweaks */
+    [data-theme="dark"] .glass-sidebar-card,
+    [data-theme="dark"] .marketplace-card,
+    [data-theme="dark"] .stat-glass-card {
+        background: linear-gradient(145deg, #1e293b, #0f172a);
+    }
+    [data-theme="dark"] .schedule-item-card {
+        background: rgba(30, 41, 59, 0.4);
+    }
+    [data-theme="dark"] .shift-details-card {
+        background: rgba(15, 23, 42, 0.6);
+    }
+    [data-theme="dark"] .btn-filter:not(.active) {
+        background: #1e293b;
+    }
+</style>
+{% endblock %}

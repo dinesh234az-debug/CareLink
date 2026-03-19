@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>
+            {% if current_user.role == 'administrator' %}
+                <span data-i18n="system_overview">System Overview</span>
+            {% elif current_user.role == 'doctor' %}
+                <span data-i18n="clinical_dashboard">Clinical Dashboard</span>
+            {% elif current_user.role == 'pharmacist' %}
+                <span data-i18n="pharmacy_operations">Pharmacy Operations</span>
+            {% elif current_user.role == 'nurse' %}
+                <span data-i18n="ward_management">Ward Management</span>
+            {% elif current_user.role == 'patient' %}
+                <span data-i18n="health_portal">My Health Portal</span>
+            {% elif current_user.role == 'receptionist' %}
+                <span data-i18n="front_desk_dashboard">Front Desk Dashboard</span>
+            {% else %}
+                <span data-i18n="dashboard">Dashboard</span>
+            {% endif %}
+        </h1>
+        <p><span data-i18n="welcome_back">Welcome back</span>, <strong>{{ current_user.email.split('@')[0] | title }}</strong>! <span data-i18n="personalized_view">Here's your personalized view.</span></p>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    {% if current_user.has_role('administrator', 'receptionist') %}
+    <div class="stat-card glass-panel orange-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-bed-pulse"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="active_patients">Active Patients</h3>
+            <p class="stat-number">{{ active_patients }}</p>
+        </div>
+    </div>
+    <div class="stat-card glass-panel blue-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="total_doctors">Total Doctors</h3>
+            <p class="stat-number">{{ total_doctors }}</p>
+        </div>
+    </div>
+    <div class="stat-card glass-panel green-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-user-doctor"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="doctors_on_duty">Doctors On Duty</h3>
+            <p class="stat-number">{{ doctors_on_duty }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.role == 'doctor' %}
+    <div class="stat-card glass-panel green-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="my_appointments">My Appointments</h3>
+            <p class="stat-number">{{ role_data.my_appointments | length }}</p>
+        </div>
+    </div>
+    <div class="stat-card glass-panel purple-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-flask-vial"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="pending_labs">My Lab Reports</h3>
+            <p class="stat-number">{{ role_data.my_lab_requests | length }}</p>
+        </div>
+    </div>
+    {% elif current_user.role == 'pharmacist' %}
+    <div class="stat-card glass-panel red-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="low_stock_items">Low Stock Items</h3>
+            <p class="stat-number">{{ role_data.low_stock | length }}</p>
+        </div>
+    </div>
+    <div class="stat-card glass-panel green-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-prescription-bottle-medical"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="prescriptions_today">Prescriptions Today</h3>
+            <p class="stat-number">{{ role_data.recent_prescriptions | length }}</p>
+        </div>
+    </div>
+    {% elif current_user.role == 'patient' %}
+    <div class="stat-card glass-panel blue-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-calendar-day"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="my_appointments">My Appointments</h3>
+            <p class="stat-number">{{ role_data.my_appointments | length }}</p>
+        </div>
+    </div>
+    <div class="stat-card glass-panel red-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="billing">Pending Bills</h3>
+            <p class="stat-number">{{ role_data.my_bills | selectattr('status', 'equalto', 'Unpaid') | list | length }}</p>
+        </div>
+    </div>
+    {% elif current_user.role == 'nurse' %}
+    <div class="stat-card glass-panel orange-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-bed"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="occupied_beds">Occupied Beds</h3>
+            <p class="stat-number">{{ role_data.occupied_beds }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.has_role('administrator') %}
+    <div class="stat-card glass-panel green-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="todays_appts">Today's Appts</h3>
+            <p class="stat-number">{{ appointments_today }}</p>
+        </div>
+    </div>
+    <div class="stat-card glass-panel purple-gradient">
+        <div class="stat-icon"><i class="fa-solid fa-flask-vial"></i></div>
+        <div class="stat-details">
+            <h3 data-i18n="pending_labs">Pending Labs</h3>
+            <p class="stat-number">{{ pending_labs }}</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+    {# Doctor Signature Setup #}
+    {% if current_user.role == 'doctor' %}
+    <div class="glass-panel p-4 mb-4 mt-4" style="grid-column: span 3;">
+        <h3 class="mb-3 text-blue" data-i18n="signature_title"><i class="fa-solid fa-signature"></i> Digital Prescription Signature</h3>
+        {% if current_user.doctor_profile.signature_data %}
+            <div class="mb-3 d-flex align-items-center gap-3">
+                <div>
+                    <p class="text-xs text-muted mb-1" data-i18n="current_signature">Current Signature:</p>
+                    <img src="{{ current_user.doctor_profile.signature_data }}" alt="Signature" style="max-height: 50px; background: white; padding: 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">
+                </div>
+                <button class="btn btn-sm btn-outline mt-3" onclick="document.getElementById('sig-setup').style.display='block'" data-i18n="update_signature">Update</button>
+            </div>
+        {% endif %}
+
+        <div id="sig-setup" style="{{ 'display: none;' if current_user.doctor_profile.signature_data else '' }}">
+            <div class="tabs mb-3 d-flex gap-3 border-bottom pb-2">
+                <button class="tab-btn active" id="btn-draw" onclick="switchSigMode('draw')" style="background: none; border: none; font-weight: 700; cursor: pointer; color: #3182ce; padding-bottom: 5px; border-bottom: 2px solid #3182ce;" data-i18n="draw">Draw</button>
+                <button class="tab-btn" id="btn-upload" onclick="switchSigMode('upload')" style="background: none; border: none; font-weight: 700; cursor: pointer; color: #718096; padding-bottom: 5px;" data-i18n="upload">Upload</button>
+            </div>
+
+            <div id="draw-mode">
+                <p class="text-muted mb-3" data-i18n="draw_signature">Draw your signature below to include it on your prescriptions.</p>
+                <canvas id="sig-canvas" width="450" height="150" style="border: 2px dashed rgba(255,255,255,0.2); border-radius: 8px; cursor: crosshair; background: rgba(255,255,255,0.05); width: 100%; max-width: 450px;"></canvas>
+            </div>
+
+            <div id="upload-mode" style="display: none;">
+                <p class="text-muted mb-3" data-i18n="upload_signature_desc">Upload a high-quality image of your signature.</p>
+                <div class="p-4 text-center" style="border: 2px dashed rgba(255,255,255,0.2); border-radius: 8px; background: rgba(255,255,255,0.05);">
+                    <input type="file" id="sig-file" accept="image/*" style="display: none;" onchange="previewSigFile(this)">
+                    <button class="btn btn-outline" onclick="document.getElementById('sig-file').click()" data-i18n="select_file"><i class="fa-solid fa-file-image"></i> Select Signature Image</button>
+                    <div id="sig-preview-container" class="mt-3" style="display: none;">
+                        <p class="text-xs text-muted mb-1">Preview:</p>
+                        <img id="sig-preview" style="max-height: 80px; background: white; padding: 5px; border-radius: 4px;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3 d-flex gap-2">
+                <button class="btn btn-outline btn-sm" onclick="clearSignature()" data-i18n="clear">Clear</button>
+                <button class="btn btn-primary btn-sm" onclick="saveSignature()" data-i18n="save_signature">Save Signature</button>
+            </div>
+            <form id="sig-form" action="{{ url_for('save_signature') }}" method="POST" style="display: none;">
+                <input type="hidden" name="signature_data" id="sig-data">
+            </form>
+        </div>
+        <script>
+            let currentMode = 'draw';
+            const canvas = document.getElementById('sig-canvas');
+            const ctx = canvas ? canvas.getContext('2d') : null;
+            let drawing = false;
+
+            function switchSigMode(mode) {
+                currentMode = mode;
+                document.getElementById('draw-mode').style.display = mode === 'draw' ? 'block' : 'none';
+                document.getElementById('upload-mode').style.display = mode === 'upload' ? 'block' : 'none';
+                
+                const btnDraw = document.getElementById('btn-draw');
+                const btnUpload = document.getElementById('btn-upload');
+                
+                if (mode === 'draw') {
+                    btnDraw.style.color = '#3182ce';
+                    btnDraw.style.borderBottom = '2px solid #3182ce';
+                    btnUpload.style.color = '#718096';
+                    btnUpload.style.borderBottom = 'none';
+                } else {
+                    btnUpload.style.color = '#3182ce';
+                    btnUpload.style.borderBottom = '2px solid #3182ce';
+                    btnDraw.style.color = '#718096';
+                    btnDraw.style.borderBottom = 'none';
+                }
+            }
+
+            if (canvas) {
+                canvas.addEventListener('mousedown', (e) => startPosition(e));
+                canvas.addEventListener('mouseup', () => finishedPosition());
+                canvas.addEventListener('mousemove', (e) => draw(e));
+
+                canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    startPosition(e.touches[0]);
+                }, { passive: false });
+                canvas.addEventListener('touchend', () => finishedPosition());
+                canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    draw(e.touches[0]);
+                }, { passive: false });
+
+                function startPosition(e) {
+                    drawing = true;
+                    draw(e);
+                }
+
+                function finishedPosition() {
+                    drawing = false;
+                    ctx.beginPath();
+                }
+
+                function draw(e) {
+                    if (!drawing) return;
+                    ctx.lineWidth = 3;
+                    ctx.lineCap = 'round';
+                    ctx.strokeStyle = '#3182ce';
+
+                    const rect = canvas.getBoundingClientRect();
+                    const x = (e.clientX || e.pageX) - rect.left;
+                    const y = (e.clientY || e.pageY) - rect.top;
+
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                }
+            }
+
+            function previewSigFile(input) {
+                if (input.files && input.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        document.getElementById('sig-preview').src = e.target.result;
+                        document.getElementById('sig-preview-container').style.display = 'block';
+                        document.getElementById('sig-data').value = e.target.result;
+                    };
+                    reader.readAsDataURL(input.files[0]);
+                }
+            }
+
+            function clearSignature() {
+                if (currentMode === 'draw') {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                } else {
+                    document.getElementById('sig-preview-container').style.display = 'none';
+                    document.getElementById('sig-data').value = '';
+                    document.getElementById('sig-file').value = '';
+                }
+            }
+
+            function saveSignature() {
+                if (currentMode === 'draw') {
+                    const dataURL = canvas.toDataURL();
+                    document.getElementById('sig-data').value = dataURL;
+                }
+                
+                if (document.getElementById('sig-data').value) {
+                    document.getElementById('sig-form').submit();
+                } else {
+                    alert('Please provide a signature first.');
+                }
+            }
+        </script>
+    </div>
+    {% endif %}
+
+<div class="dashboard-content mt-4" style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px;">
+    <div class="primary-widget glass-panel">
+        {% if current_user.role == 'doctor' %}
+            <h2 data-i18n="upcoming_appointments">My Upcoming Appointments</h2>
+            <ul class="activity-list">
+                {% if role_data.my_appointments %}
+                    {% for appt in role_data.my_appointments %}
+                    <li>
+                        <div class="activity-icon bg-green"><i class="fa-solid fa-calendar-check"></i></div>
+                        <div class="activity-info">
+                            <p><strong>{{ appt.patient.name }}</strong> - {{ appt.notes }}</p>
+                            <small>{{ appt.appointment_date | fdate('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                    </li>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted p-4 text-center" data-i18n="no_appointments">No appointments scheduled for today.</p>
+                {% endif %}
+            </ul>
+        {% elif current_user.role == 'pharmacist' %}
+            <h2 data-i18n="low_stock_alerts">Low Stock Alerts</h2>
+            <div class="table-responsive p-2">
+                <table class="data-table">
+                    <thead>
+                        <tr><th data-i18n="drug_name">Drug Name</th><th data-i18n="stock">Stock</th><th data-i18n="action">Action</th></tr>
+                    </thead>
+                    <tbody>
+                        {% if role_data.low_stock %}
+                            {% for drug in role_data.low_stock %}
+                            <tr>
+                                <td>{{ drug.drug_name }}</td>
+                                <td class="text-danger">{{ drug.quantity_in_stock }}</td>
+                                <td><a href="{{ url_for('edit_pharmacy', id=drug.id) }}" class="btn btn-sm btn-outline" data-i18n="restock">Restock</a></td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="3" class="text-center" data-i18n="sufficient_stock">All items are sufficiently stocked.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        {% elif current_user.role == 'patient' %}
+            <h2 data-i18n="recent_invoices">My Recent Invoices</h2>
+            <ul class="activity-list">
+                {% if role_data.my_bills %}
+                    {% for bill in role_data.my_bills %}
+                    <li>
+                        <div class="activity-icon {% if bill.status == 'Paid' %}bg-green{% else %}bg-red{% endif %}"><i class="fa-solid fa-file-invoice"></i></div>
+                        <div class="activity-info">
+                            <p><strong>₹{{ "%.2f" | format(bill.amount) }}</strong> - {{ bill.status }}</p>
+                            <small>{{ bill.date_issued | fdate('%Y-%m-%d') }}</small>
+                        </div>
+                        <a href="{{ url_for('view_invoice', id=bill.id) }}" class="btn-icon"><i class="fa-solid fa-eye"></i></a>
+                    </li>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted p-4 text-center" data-i18n="no_billing_history">No billing history found.</p>
+                {% endif %}
+            </ul>
+        {% else %}
+            <!-- Recent Activity for Admin/Staff -->
+            <h2 data-i18n="recent_activity">Today's Activity</h2>
+            <ul class="activity-list">
+                {% if recent_activity %}
+                    {% for act in recent_activity %}
+                    <li>
+                        <div class="activity-icon {{ act.bg }}"><i class="fa-solid {{ act.icon }}"></i></div>
+                        <div class="activity-info">
+                            <p><strong>{{ act.title }}</strong> - {{ act.description }}</p>
+                            <div class="activity-meta">
+                                <span><i class="fa-regular fa-clock"></i> {{ act.time | fdate('%H:%M') if act.time else '--:--' }}</span>
+                                {% if act.author and act.author != 'System' %}
+                                    <span>• <i class="fa-regular fa-user"></i> {{ act.author }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted p-4 text-center">No activity today yet.</p>
+                {% endif %}
+            </ul>
+        {% endif %}
+    </div>
+
+    <div class="quick-actions glass-panel">
+        <h2 data-i18n="quick_actions">Quick Actions</h2>
+        <div class="action-buttons">
+            {% if current_user.role == 'doctor' %}
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('appointment_section') }}';" data-i18n="view_schedule"><i class="fa-solid fa-calendar-days"></i> View Schedule</button>
+                <button class="btn btn-outline" onclick="window.location.href='/laboratory';" data-i18n="request_lab"><i class="fa-solid fa-flask"></i> Request Lab Test</button>
+            {% elif current_user.role == 'pharmacist' %}
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('pharmacy') }}';" data-i18n="inventory"><i class="fa-solid fa-pills"></i> Inventory</button>
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('billing_section') }}';" data-i18n="generate_invoice"><i class="fa-solid fa-indian-rupee-sign"></i> Generate Invoice</button>
+            {% elif current_user.role == 'patient' %}
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('appointment_section') }}';" data-i18n="book_appointment"><i class="fa-solid fa-calendar-plus"></i> Book Appointment</button>
+                <button class="btn btn-outline" onclick="window.location.href='/reports';" data-i18n="medical_record"><i class="fa-solid fa-file-medical"></i> My Medical Record</button>
+            {% elif current_user.role == 'receptionist' %}
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('patient_section') }}';" data-i18n="register_patient"><i class="fa-solid fa-plus"></i> Register Patient</button>
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('appointment_section') }}';" data-i18n="new_appointment"><i class="fa-solid fa-calendar-plus"></i> New Appointment</button>
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('opd_section') }}';" data-i18n="opd_queue"><i class="fa-solid fa-stethoscope"></i> OPD Queue</button>
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('ipd_section') }}';" data-i18n="ipd_ward"><i class="fa-solid fa-bed-pulse"></i> IPD Ward</button>
+            {% endif %}
+            
+            {% if current_user.role == 'administrator' %}
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('patient_section') }}';" data-i18n="add_patient"><i class="fa-solid fa-plus"></i> Add Patient</button>
+                <button class="btn btn-outline" onclick="window.location.href='{{ url_for('reports') }}';" data-i18n="system_reports"><i class="fa-solid fa-chart-line"></i> System Reports</button>
+                <button class="btn btn-outline" onclick="window.location.href='/dashboard';" data-i18n="system_settings"><i class="fa-solid fa-gear"></i> System Settings</button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

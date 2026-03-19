@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>IPD Management</h1>
+        <p>Monitor admitted patients and manage discharge workflows.</p>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    {% if admissions %}
+        {% for adm in admissions %}
+        <div class="glass-panel p-4 mb-3 border-left-highlight" style="border-left: 5px solid var(--accent-blue);">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h3 class="mb-1">{{ adm.patient.name }} <small class="text-muted">(Bed: {{ adm.bed_number }})</small></h3>
+                    <p class="text-muted"><i class="fa-solid fa-calendar-check"></i> Admitted on {{ adm.admission_date | fdate('%Y-%m-%d') }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline" onclick="openDischargeModal({{ adm.id }}, '{{ adm.patient.name }}')">Discharge</button>
+                    <a href="{{ url_for('edit_ward', id=adm.id) }}" class="btn btn-sm btn-primary">Update Notes</a>
+                </div>
+            </div>
+            <div class="mt-3">
+                <strong>Current Vitals:</strong>
+                {% if adm.patient.vitals %}
+                    {% set last_vitals = adm.patient.vitals[-1] %}
+                    <div class="d-flex gap-3 mt-2 text-sm">
+                        <span><i class="fa-solid fa-temperature-half"></i> {{ last_vitals.temperature }}°F</span>
+                        <span><i class="fa-solid fa-heart-pulse"></i> {{ last_vitals.pulse_rate }} bpm</span>
+                        <span><i class="fa-solid fa-droplet"></i> BP: {{ last_vitals.blood_pressure }}</span>
+                    </div>
+                {% else %}
+                    <p class="text-muted italic mt-1">No vitals recorded recently.</p>
+                {% endif %}
+            </div>
+            {% if adm.treatment_plan %}
+            <div class="mt-3 p-3 glass-panel-sub" style="background: rgba(255,255,255,0.05); border-radius: 8px;">
+                <strong>Treatment Plan:</strong>
+                <p class="mb-0 text-sm">{{ adm.treatment_plan }}</p>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="glass-panel p-5 text-center w-100">
+            <i class="fa-solid fa-bed-pulse fa-3x mb-3 text-muted"></i>
+            <p class="text-muted">No patients currently admitted.</p>
+            <a href="{{ url_for('ward') }}" class="btn btn-primary">Admit New Patient</a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Discharge Modal -->
+<div id="dischargeModal" class="modal" style="display:none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4);">
+    <div class="modal-content glass-panel" style="background: var(--bg-card); margin: 10% auto; padding: 30px; border-radius: 15px; width: 50%; max-width: 600px;">
+        <h2 id="discTitle">Discharge Patient</h2>
+        <form id="dischargeForm" method="POST">
+            <div class="form-group">
+                <label>Discharge Summary</label>
+                <textarea name="discharge_summary" class="form-control" rows="5" required placeholder="Patient is stable, advised for home rest..."></textarea>
+            </div>
+            <div class="modal-footer mt-4 d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline" onclick="closeDischargeModal()">Cancel</button>
+                <button type="submit" class="btn btn-danger">Confirm Discharge</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openDischargeModal(admId, patientName) {
+    const modal = document.getElementById('dischargeModal');
+    const form = document.getElementById('dischargeForm');
+    const title = document.getElementById('discTitle');
+    
+    title.innerText = `Discharge Summary: ${patientName}`;
+    form.action = `/ipd/discharge/${admId}`;
+    modal.style.display = 'block';
+}
+
+function closeDischargeModal() {
+    document.getElementById('dischargeModal').style.display = 'none';
+}
+</script>
+{% endblock %}
